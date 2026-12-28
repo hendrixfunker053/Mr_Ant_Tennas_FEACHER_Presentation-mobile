@@ -526,12 +526,18 @@ func _draw_screen() -> void:
 				_tex(back_item, frame, tex, Rect2(Vector2.ZERO, tex.get_size()), layer[1])
 		_rect(back_item, game, Color.BLACK)
 	elif wide_screen and mode == 1:
-		# Wide: juego a todo el alto y el arte dinámico estirado a los lados.
+		# Wide: juego a todo el alto y el arte a los lados, sin deformarlo.
+		# Se escala igual en ambos ejes y se recorta lo que sobra.
 		var side: float = v.y_offset.x
+		var art: float = maxf(side / 320.0, win.y / 960.0)
+		var crop := Vector2(side, win.y) / art
+		var top: float = 540.0 - crop.y / 2.0
 		for layer in [[border_prev, 1.0], [border_now, border_mix]]:
 			var tex: Texture2D = borders[layer[0]]
-			_tex(back_item, Rect2(0, 0, side, win.y), tex, Rect2(0, 60, 320, 960), layer[1])
-			_tex(back_item, Rect2(win.x - side, 0, side, win.y), tex, Rect2(1600, 60, 320, 960), layer[1])
+			_tex(back_item, Rect2(0, 0, side, win.y), tex,
+					Rect2(Vector2(320.0 - crop.x, top), crop), layer[1])
+			_tex(back_item, Rect2(win.x - side, 0, side, win.y), tex,
+					Rect2(Vector2(1600.0, top), crop), layer[1])
 
 	var root := get_tree().root
 	var filter := RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST

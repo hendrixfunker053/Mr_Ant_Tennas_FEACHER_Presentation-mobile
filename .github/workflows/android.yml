@@ -50,11 +50,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          godot --headless --export-release "Android" build/tenna.apk 2>&1 | tee build/export.log
-          test -s build/tenna.apk
+          godot --headless --export-release "Android" build/Mr-Ant-Tennas-FEACHER-Presentation.apk 2>&1 | tee build/export.log
+          test -s build/Mr-Ant-Tennas-FEACHER-Presentation.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tenna-android
+          name: Mr-Ant-Tennas-FEACHER-Presentation
           path: build/
