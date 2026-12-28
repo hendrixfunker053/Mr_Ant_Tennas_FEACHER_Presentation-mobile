@@ -21,7 +21,7 @@ const LOCATIONS := [
 	["credits_flower", "castletown"],
 ]
 const DEFAULTS := {
-	"bs": 2.0, "stick": 2.6, "type": 0, "alpha": 0.5,
+	"bs": 2.5, "stick": 3.3, "type": 0, "alpha": 0.5,
 	"hitbox": 0, "hit_alpha": 0.35, "color_source": 0, "border": 2,
 }
 
@@ -71,6 +71,7 @@ func _ready() -> void:
 
 	atlas = load("res://touch/controls.png")
 	font = load("res://touch/determination.ttf")
+	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	for id in ["simple", "menu", "feacher", "gash", "serenade", "spectacular", "lake", "castletown"]:
 		borders[id] = load("res://touch/borders/%s.png" % id)
 	_make_compositor()
@@ -144,10 +145,10 @@ func _default_positions() -> void:
 	var size := Vector2(get_window().size)
 	var side: float = _view(size).y_offset.x / _view(size).scale
 	var r: float = GAME.x + side
-	cfg["z"] = Vector2(r - 200, 390)
-	cfg["x"] = Vector2(r - 135, 340)
-	cfg["c"] = Vector2(r - 70, 290)
-	cfg["stick_pos"] = Vector2(40 - side, 290)
+	cfg["z"] = Vector2(r - 250, 367)
+	cfg["x"] = Vector2(r - 174, 296)
+	cfg["c"] = Vector2(r - 102, 230)
+	cfg["stick_pos"] = Vector2(55 - side, 260)
 
 
 func _view(size: Vector2) -> Dictionary:
@@ -528,8 +529,15 @@ func _sprite(src: Rect2, pos: Vector2, scale: float, alpha: float) -> void:
 	_tex(joy_item, Rect2(pos, src.size * scale), atlas, src, alpha)
 
 
-func _text(text: String, pos: Vector2, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	font.draw_string(joy_item, pos, text, align, width, 24, Color.WHITE)
+## pos es la esquina superior izquierda, como love.graphics.print.
+func _text(text: String, pos: Vector2) -> void:
+	font.draw_string(joy_item, pos + Vector2(0, font.get_ascent(24)), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(1, 1, 1, 0.9))
+
+
+func _label(text: String, cx: float, cy: float) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24).x
+	_text(text, Vector2(floorf(cx - width / 2.0), cy - 12))
 
 
 func _draw_joystick() -> void:
@@ -541,7 +549,7 @@ func _draw_joystick() -> void:
 		_draw_editor()
 	var fade := joy_fade
 	if fade > 0.0 and not (editing and editing_hitbox):
-		var a: float = (0.7 if editing else cfg.alpha) * fade
+		var a: float = cfg.alpha * fade
 		for b in [["z", "menu_accept", KEY_Z, 104], ["x", "menu_cancel", KEY_X, 133], ["c", "", KEY_SHIFT, 162]]:
 			var row := 31 if sent.has(_key(b[1], b[2])) else 0
 			_sprite(Rect2(b[3], row, 27, 29), cfg[b[0]], cfg.bs, a)
@@ -549,24 +557,19 @@ func _draw_joystick() -> void:
 		var knob := Rect2(61, 0, 41, 41) if cfg.type == 0 else Rect2(0, 122, 41, 41)
 		_sprite(knob, stick_knob, cfg.stick, a)
 	# Engranaje y volver: visibles en ambos modos, siempre en el mismo sitio.
-	_sprite(Rect2(83 if editing else 61, 43, 19, 24), _gear_rect().position, 1.5, cfg.alpha)
+	_sprite(Rect2(61, 43, 19, 24), _gear_rect().position, 1.5, cfg.alpha)
 	_sprite(Rect2(144, 96, 19, 24), _pause_rect().position, 1.5, cfg.alpha)
 
 
 # --- Panel de configuración --------------------------------------------------
 
+## [clave, texto, centro x del texto], con las posiciones del panel de Kristal.
 func _rows() -> Array:
-	var keys := ["bs", "stick", "type", "alpha"]
 	if editing_hitbox:
-		keys = ["hitbox", "hit_alpha", "color_source"]
-	var names := {
-		"bs": "Tam. botones", "stick": "Tam. joystick", "type": "Tipo de joy.", "alpha": "Opacidad",
-		"hitbox": "Hitbox size", "hit_alpha": "Opac. hitbox", "color_source": "Color hitbox",
-	}
-	var rows: Array = []
-	for key in keys:
-		rows.append([names[key], key, option_text(key)])
-	return rows
+		return [["hitbox", "Hitbox size", 199], ["hit_alpha", "Opac. hitbox", 197],
+				["color_source", "Color hitbox", 195]]
+	return [["bs", "Tam. Botones", 199], ["stick", "Tam. Análogo", 197],
+			["type", "Tipo de Joy.", 195], ["alpha", "Opacidad", 213]]
 
 
 ## Texto del valor actual; también lo usa el menú Options del juego.
@@ -584,7 +587,7 @@ func change_option(key: String, dir: int) -> void:
 	match key:
 		"bs": cfg.bs = snappedf(clampf(cfg.bs + 0.1 * dir, 1.0, 3.0), 0.1)
 		"stick": cfg.stick = snappedf(clampf(cfg.stick + 0.1 * dir, 1.0, 4.0), 0.1)
-		"alpha": cfg.alpha = snappedf(clampf(cfg.alpha + 0.05 * dir, 0.1, 1.0), 0.05)
+		"alpha": cfg.alpha = snappedf(clampf(cfg.alpha + 0.05 * dir, 0.0, 1.0), 0.05)
 		"hit_alpha": cfg.hit_alpha = snappedf(clampf(cfg.hit_alpha + 0.05 * dir, 0.0, 1.0), 0.05)
 		"border": cfg.border = posmod(cfg.border + dir, 4)
 		_: cfg[key] = posmod(cfg[key] + dir, 2)
@@ -593,25 +596,33 @@ func change_option(key: String, dir: int) -> void:
 
 
 func _draw_editor() -> void:
-	_rect(joy_item, Rect2(100, 20, 440, 400), Color(0, 0, 0, 0.85))
-	var title := "Config. Hitbox" if editing_hitbox else "Config. Táctil"
-	_text(title, Vector2(0, 52), 640, HORIZONTAL_ALIGNMENT_CENTER)
+	_rect(joy_item, Rect2(Vector2.ZERO, GAME), Color(0, 0, 0, 0.4))
+	_label("Config. Hitbox" if editing_hitbox else "Config. Táctil", 320, 33)
 	var rows := _rows()
 	for i in rows.size():
-		var y := 95 + i * 34
-		_text(rows[i][0], Vector2(115, y))
-		_text("<", Vector2(315, y))
-		_text(rows[i][2], Vector2(335, y), 165, HORIZONTAL_ALIGNMENT_CENTER)
-		_text(">", Vector2(510, y))
-	_text("REINICIAR", Vector2(130, 395))
-	_text("CERRAR", Vector2(420, 395))
+		var y := 75 + i * 46
+		var key: String = rows[i][0]
+		_label(rows[i][1], rows[i][2], y + 9)
+		_tex(joy_item, Rect2(459.5, y, 82, 18), atlas, Rect2(142, 83, 41, 9), 0.9)
+		var value: String = option_text(key)
+		if key == "type":
+			value = str(cfg.type)
+		elif key == "hitbox":
+			value = "M" if cfg.hitbox == 0 else "L"
+		_text(value, Vector2(477, y - 4))
+	if not editing_hitbox:
+		_label("Usar Mando", 322, 288)
+	_label("REINICIAR", 321, 424)
 
 
 func _editor_tap(p: Vector2) -> bool:
-	if _gear_rect().has_point(p) or _pause_rect().has_point(p) or Rect2(405, 370, 130, 40).has_point(p):
+	if _gear_rect().has_point(p) or _pause_rect().has_point(p):
 		_close_editor()
 		return true
-	if Rect2(115, 370, 150, 40).has_point(p):
+	if not editing_hitbox and Rect2(250, 274, 144, 28).has_point(p):
+		cfg.alpha = 0.0
+		return true
+	if Rect2(250, 410, 144, 28).has_point(p):
 		if editing_hitbox:
 			for key in ["hitbox", "hit_alpha", "color_source"]:
 				cfg[key] = DEFAULTS[key]
@@ -623,12 +634,12 @@ func _editor_tap(p: Vector2) -> bool:
 		return true
 	var rows := _rows()
 	for i in rows.size():
-		var y := 72 + i * 34
-		if Rect2(295, y, 50, 34).has_point(p):
-			change_option(rows[i][1], -1)
+		var y := 75 + i * 46
+		if Rect2(451.5, y - 8, 26, 34).has_point(p):
+			change_option(rows[i][0], -1)
 			return true
-		if Rect2(490, y, 50, 34).has_point(p):
-			change_option(rows[i][1], 1)
+		if Rect2(523.5, y - 8, 26, 34).has_point(p):
+			change_option(rows[i][0], 1)
 			return true
 	return false
 
