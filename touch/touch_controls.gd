@@ -20,7 +20,7 @@ const FALLBACK_COLORS := [Color("c24b99"), Color("00c8ff"), Color("12fa05"), Col
 ## Fragmento de la ruta de la escena -> borde. El orden importa.
 const LOCATIONS := [
 	["serenade-spectacular", "spectacular"], ["serenade", "serenade"], ["feacher", "feacher"],
-	["gash", "gash"], ["a-song-from-the-lake", "lake"], ["credits/lake", "lake"],
+	["gash", "gash"], ["a-song-from-the-lake", "morning"], ["credits/lake", "lake"],
 	["credits_flower", "castletown"],
 ]
 const DEFAULTS := {
@@ -38,6 +38,7 @@ var sent: Dictionary = {}
 var gameplay := false
 var editing := false
 var editing_hitbox := false
+var pausing := false
 var joy_fade := 1.0
 var stick_knob := Vector2.ZERO
 var lane_glow := [0.0, 0.0, 0.0, 0.0]
@@ -74,7 +75,7 @@ func _ready() -> void:
 	atlas = load("res://touch/controls.png")
 	font = load("res://touch/determination.ttf")
 	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	for id in ["simple", "menu", "feacher", "gash", "serenade", "spectacular", "lake", "castletown"]:
+	for id in ["simple", "menu", "feacher", "gash", "serenade", "spectacular", "lake", "castletown", "morning"]:
 		borders[id] = load("res://touch/borders/%s.png" % id)
 	_make_compositor()
 
@@ -197,7 +198,7 @@ func _touch_down(index: int) -> void:
 		if gameplay and _notes_coming():
 			# Con notas en camino se va al menu de pausa.
 			fingers[index].dead = true
-			_tap(_key("pause", KEY_BACKSPACE))
+			_pause_into_editor()
 		else:
 			_open_editor()
 		return
@@ -369,14 +370,13 @@ func _is_gameplay() -> bool:
 
 func _process(delta: float) -> void:
 	win = Vector2(get_window().size)
-	if editing and editing_hitbox:
-		# El panel no pausa: se cierra si la cancion termina o llegan tus notas.
+	if editing and editing_hitbox and not get_tree().paused:
+		# El panel no pausa: se cierra si la cancion termina; si llegan tus notas, pausa.
 		if not _is_gameplay():
 			_close_editor()
 		elif _notes_coming():
-			_close_editor()
-			_tap(_key("pause", KEY_BACKSPACE))
-	var now := _is_gameplay()
+			_pause_into_editor()
+	var now := true if editing and editing_hitbox else _is_gameplay()
 	if now != gameplay:
 		_release_all()
 		gameplay = now
@@ -689,6 +689,21 @@ func _open_editor() -> void:
 	editing_hitbox = gameplay
 	editing = true
 	_release_all()
+
+
+## Abre el menu de pausa y deja encima el panel de controles.
+func _pause_into_editor() -> void:
+	if pausing:
+		return
+	pausing = true
+	editing = false
+	await _tap(_key("pause", KEY_BACKSPACE))
+	await get_tree().process_frame
+	pausing = false
+	if get_tree().paused:
+		editing_hitbox = true
+		editing = true
+		_release_all()
 
 
 ## Con el panel abierto se pueden arrastrar Z, X, C y el joystick.

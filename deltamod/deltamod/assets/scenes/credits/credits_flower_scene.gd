@@ -307,11 +307,11 @@ func hendrix_dialogo():
 	hendrix.position = Vector2(2 * 16, 6 * 16)
 	hendrix.spr.flip_h = true
 	hendrix.state = "talking"
-	hendrix.text.text = "I'M NUBERTDRIX.[br]EVERYBODY[br]LOVES ME."
-	hendrix.text.visible = true
-	
-	await get_tree().create_timer(4.0, false).timeout
-	hendrix.text.visible = false
+	kris.can_input = false
+	dialogue.lines_override = ["I'm Nubertdrix. \nEverybody loves me."]
+	dialogue.show_box()
+	await dialogue.dialogue_finished
+	kris.can_input = true
 	hendrix.state = "quieto"
 	hendrix.spr.play("idle")
 

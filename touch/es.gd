@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LINES := {
+	"I'm Nubertdrix. \nEverybody loves me.": "Soy Nubertdrix. \nTodos me quieren.",
 	"* And, I've just been having SO\n  much fun playing with you all,": "* Y me lo he estado pasando TAN\n  bien jugando con todos\n  ustedes,",
 	"* I... just don't want it to end!": "* Yo... no quiero que se acabe!",
 	"* I know. JUST what YOU need...\n* One more game, for our GRAND\n  prize.": "* Ya se. JUSTO lo que TU\n  necesitas... Un juego mas, por\n  nuestro GRAN premio.",

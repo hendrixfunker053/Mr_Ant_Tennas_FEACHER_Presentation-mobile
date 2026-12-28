@@ -32,6 +32,12 @@ func _ready() -> void:
 	
 	effect.material.set_shader_parameter("u_mix", 1.0)
 	
+	# En movil: la mitad de ecos del desenfoque y menos particulas.
+	if OS.has_feature("mobile"):
+		effect.material.set_shader_parameter("count", 2)
+		for node in [bg_modulate.get_node(^"particles")] + particles:
+			node.amount_ratio = 0.5
+	
 	Signals.settings_loaded.connect(settings_loaded)
 	settings_loaded()
 
@@ -77,6 +83,9 @@ func weaken_effect() -> void:
 	var twn = create_tween().set_parallel()
 	
 	twn.tween_property(effect.material, "shader_parameter/u_mix", 0.0, 0.5)
+	
+	# ya sin mezcla, se oculta para no copiar la pantalla
+	get_tree().create_timer(0.55, false).timeout.connect(effect.hide)
 	
 	for particle in particles:
 		twn.tween_property(particle, ^"speed_scale", 0.0, 0.5)

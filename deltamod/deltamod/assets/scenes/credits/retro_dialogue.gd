@@ -65,8 +65,15 @@ func show_next_arrow():
 	sfx_end.play()
 	next_arrow.visible = true
 
+## Lineas sueltas (dialogo de Hendrix): no cuentan como visita al agujero.
+var lines_override: Array = []
+
 func show_box():
-	dialogues = get_dialogue()
+	if lines_override.is_empty():
+		dialogues = get_dialogue()
+	else:
+		dialogues = lines_override
+		lines_override = []
 	
 	text.visible = false
 	next_arrow.visible = false
