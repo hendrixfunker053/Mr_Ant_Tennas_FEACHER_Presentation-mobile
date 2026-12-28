@@ -34,6 +34,9 @@ var fingers: Dictionary = {}
 var sent: Dictionary = {}
 var gameplay := false
 var editing := false
+var editing_hitbox := false
+var paused_by_panel := false
+var was_manual_pause := false
 var joy_fade := 1.0
 var stick_knob := Vector2.ZERO
 var lane_glow := [0.0, 0.0, 0.0, 0.0]
@@ -56,6 +59,7 @@ var premul := CanvasItemMaterial.new()
 
 
 func _ready() -> void:
+	_load_config()
 	if not (OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()):
 		set_process(false)
 		set_process_input(false)
@@ -69,7 +73,6 @@ func _ready() -> void:
 	font = load("res://touch/determination.ttf")
 	for id in ["simple", "menu", "feacher", "gash", "serenade", "spectacular", "lake", "castletown"]:
 		borders[id] = load("res://touch/borders/%s.png" % id)
-	_load_config()
 	_make_compositor()
 
 
@@ -186,9 +189,8 @@ func _touch_down(index: int) -> void:
 		if _editor_tap(p):
 			fingers[index].dead = true
 		return
-	if not gameplay and _gear_rect().has_point(p):
-		editing = true
-		_release_all()
+	if _gear_rect().has_point(p):
+		_open_editor()
 		return
 	if gameplay:
 		if _pause_rect().has_point(p):
@@ -313,17 +315,12 @@ func _stick_zones() -> Dictionary:
 	}
 
 
-func _side() -> float:
-	var v := _view(win)
-	return v.y_offset.x / v.scale
-
-
 func _gear_rect() -> Rect2:
-	return Rect2(5 - _side(), 5, 28.5, 37.5)
+	return Rect2(5, 5, 28.5, 37.5)
 
 
 func _pause_rect() -> Rect2:
-	return Rect2(GAME.x + _side() - 33.5, 5, 28.5, 37.5)
+	return Rect2(606.5, 5, 28.5, 37.5)
 
 
 func _hitbox_rect() -> Rect2:
@@ -363,7 +360,7 @@ func _is_gameplay() -> bool:
 
 func _process(delta: float) -> void:
 	win = Vector2(get_window().size)
-	var now := _is_gameplay()
+	var now := true if editing and editing_hitbox else _is_gameplay()
 	if now != gameplay:
 		_release_all()
 		gameplay = now
@@ -525,10 +522,6 @@ func _draw_hitbox() -> void:
 			for step in 16:
 				color.a = alpha * lane_glow[i] * (step + 1) / 16.0
 				_rect(hit_item, Rect2(lane.position.x, lane.size.y * step / 16.0, w, lane.size.y / 16.0), color)
-	var v := _view(win)
-	var p := _pause_rect()
-	_tex(hit_item, Rect2(v.y_offset + p.position * v.scale, p.size * v.scale), atlas,
-			Rect2(144, 96, 19, 24), 0.6 * fade)
 
 
 func _sprite(src: Rect2, pos: Vector2, scale: float, alpha: float) -> void:
@@ -544,41 +537,65 @@ func _draw_joystick() -> void:
 	var v := _view(win)
 	RenderingServer.canvas_item_set_transform(joy_item,
 			Transform2D(0.0, Vector2.ONE * v.scale, 0.0, v.y_offset))
-	if joy_fade <= 0.0:
-		return
 	if editing:
 		_draw_editor()
-	var a: float = (0.7 if editing else cfg.alpha) * joy_fade
-	var held := func(code: Key) -> bool: return sent.has(code)
-	for b in [["z", "menu_accept", KEY_Z, 104], ["x", "menu_cancel", KEY_X, 133], ["c", "", KEY_SHIFT, 162]]:
-		var row := 31 if held.call(_key(b[1], b[2])) else 0
-		_sprite(Rect2(b[3], row, 27, 29), cfg[b[0]], cfg.bs, a)
-	_sprite(Rect2(0, 61 * cfg.type, 59, 59), cfg.stick_pos, cfg.stick, a)
-	var knob := Rect2(61, 0, 41, 41) if cfg.type == 0 else Rect2(0, 122, 41, 41)
-	_sprite(knob, stick_knob, cfg.stick, a)
-	_sprite(Rect2(61, 43, 19, 24), _gear_rect().position, 1.5, a)
-	if not editing:
-		_sprite(Rect2(144, 96, 19, 24), _pause_rect().position, 1.5, a)
+	var fade := joy_fade
+	if fade > 0.0 and not (editing and editing_hitbox):
+		var a: float = (0.7 if editing else cfg.alpha) * fade
+		for b in [["z", "menu_accept", KEY_Z, 104], ["x", "menu_cancel", KEY_X, 133], ["c", "", KEY_SHIFT, 162]]:
+			var row := 31 if sent.has(_key(b[1], b[2])) else 0
+			_sprite(Rect2(b[3], row, 27, 29), cfg[b[0]], cfg.bs, a)
+		_sprite(Rect2(0, 61 * cfg.type, 59, 59), cfg.stick_pos, cfg.stick, a)
+		var knob := Rect2(61, 0, 41, 41) if cfg.type == 0 else Rect2(0, 122, 41, 41)
+		_sprite(knob, stick_knob, cfg.stick, a)
+	# Engranaje y volver: visibles en ambos modos, siempre en el mismo sitio.
+	_sprite(Rect2(83 if editing else 61, 43, 19, 24), _gear_rect().position, 1.5, cfg.alpha)
+	_sprite(Rect2(144, 96, 19, 24), _pause_rect().position, 1.5, cfg.alpha)
 
 
 # --- Panel de configuración --------------------------------------------------
 
 func _rows() -> Array:
-	return [
-		["Tam. botones", "bs", str(cfg.bs)],
-		["Tam. joystick", "stick", str(cfg.stick)],
-		["Tipo de joy.", "type", ["Análogo", "Cruceta"][cfg.type]],
-		["Opacidad", "alpha", str(cfg.alpha)],
-		["Hitbox size", "hitbox", HITBOX_NAMES[cfg.hitbox]],
-		["Opac. hitbox", "hit_alpha", str(cfg.hit_alpha)],
-		["Color hitbox", "color_source", ["Notas", "Marco"][cfg.color_source]],
-		["Borde", "border", BORDER_NAMES[cfg.border]],
-	]
+	var keys := ["bs", "stick", "type", "alpha"]
+	if editing_hitbox:
+		keys = ["hitbox", "hit_alpha", "color_source"]
+	var names := {
+		"bs": "Tam. botones", "stick": "Tam. joystick", "type": "Tipo de joy.", "alpha": "Opacidad",
+		"hitbox": "Hitbox size", "hit_alpha": "Opac. hitbox", "color_source": "Color hitbox",
+	}
+	var rows: Array = []
+	for key in keys:
+		rows.append([names[key], key, option_text(key)])
+	return rows
+
+
+## Texto del valor actual; también lo usa el menú Options del juego.
+func option_text(key: String) -> String:
+	match key:
+		"type": return ["Análogo", "Cruceta"][cfg.type]
+		"hitbox": return HITBOX_NAMES[cfg.hitbox]
+		"color_source": return ["Notas", "Marco"][cfg.color_source]
+		"border": return BORDER_NAMES[cfg.border]
+	return str(cfg[key])
+
+
+## Cambia un ajuste un paso y lo guarda.
+func change_option(key: String, dir: int) -> void:
+	match key:
+		"bs": cfg.bs = snappedf(clampf(cfg.bs + 0.1 * dir, 1.0, 3.0), 0.1)
+		"stick": cfg.stick = snappedf(clampf(cfg.stick + 0.1 * dir, 1.0, 4.0), 0.1)
+		"alpha": cfg.alpha = snappedf(clampf(cfg.alpha + 0.05 * dir, 0.1, 1.0), 0.05)
+		"hit_alpha": cfg.hit_alpha = snappedf(clampf(cfg.hit_alpha + 0.05 * dir, 0.0, 1.0), 0.05)
+		"border": cfg.border = posmod(cfg.border + dir, 4)
+		_: cfg[key] = posmod(cfg[key] + dir, 2)
+	stick_knob = _knob_rest()
+	_save_config()
 
 
 func _draw_editor() -> void:
 	_rect(joy_item, Rect2(100, 20, 440, 400), Color(0, 0, 0, 0.85))
-	_text("Config. Táctil", Vector2(0, 52), 640, HORIZONTAL_ALIGNMENT_CENTER)
+	var title := "Config. Hitbox" if editing_hitbox else "Config. Táctil"
+	_text(title, Vector2(0, 52), 640, HORIZONTAL_ALIGNMENT_CENTER)
 	var rows := _rows()
 	for i in rows.size():
 		var y := 95 + i * 34
@@ -591,40 +608,46 @@ func _draw_editor() -> void:
 
 
 func _editor_tap(p: Vector2) -> bool:
-	if _gear_rect().has_point(p) or Rect2(405, 370, 130, 40).has_point(p):
+	if _gear_rect().has_point(p) or _pause_rect().has_point(p) or Rect2(405, 370, 130, 40).has_point(p):
 		_close_editor()
 		return true
 	if Rect2(115, 370, 150, 40).has_point(p):
-		cfg = DEFAULTS.duplicate()
-		_default_positions()
-		stick_knob = _knob_rest()
+		if editing_hitbox:
+			for key in ["hitbox", "hit_alpha", "color_source"]:
+				cfg[key] = DEFAULTS[key]
+		else:
+			for key in ["bs", "stick", "type", "alpha"]:
+				cfg[key] = DEFAULTS[key]
+			_default_positions()
+			stick_knob = _knob_rest()
 		return true
 	var rows := _rows()
 	for i in rows.size():
 		var y := 72 + i * 34
-		var dir := 0
 		if Rect2(295, y, 50, 34).has_point(p):
-			dir = -1
-		elif Rect2(490, y, 50, 34).has_point(p):
-			dir = 1
-		if dir == 0:
-			continue
-		var key: String = rows[i][1]
-		match key:
-			"bs": cfg.bs = snappedf(clampf(cfg.bs + 0.1 * dir, 1.0, 3.0), 0.1)
-			"stick": cfg.stick = snappedf(clampf(cfg.stick + 0.1 * dir, 1.0, 4.0), 0.1)
-			"alpha": cfg.alpha = snappedf(clampf(cfg.alpha + 0.05 * dir, 0.1, 1.0), 0.05)
-			"hit_alpha": cfg.hit_alpha = snappedf(clampf(cfg.hit_alpha + 0.05 * dir, 0.0, 1.0), 0.05)
-			"border": cfg.border = posmod(cfg.border + dir, 4)
-			_: cfg[key] = posmod(cfg[key] + dir, 2)
-		stick_knob = _knob_rest()
-		return true
+			change_option(rows[i][1], -1)
+			return true
+		if Rect2(490, y, 50, 34).has_point(p):
+			change_option(rows[i][1], 1)
+			return true
 	return false
+
+
+func _open_editor() -> void:
+	editing_hitbox = gameplay
+	editing = true
+	_release_all()
+	if editing_hitbox:
+		# Pausa automática mientras se ajusta la hitbox.
+		was_manual_pause = Global.manual_pause
+		Global.manual_pause = true
+		get_tree().paused = true
+		paused_by_panel = true
 
 
 ## Con el panel abierto se pueden arrastrar Z, X, C y el joystick.
 func _drag(index: int) -> void:
-	if fingers[index].dead:
+	if editing_hitbox or fingers[index].dead:
 		return
 	var p := _to_local(fingers[index].px)
 	for id in ["z", "x", "c"]:
@@ -640,3 +663,8 @@ func _close_editor() -> void:
 	editing = false
 	_save_config()
 	_release_all()
+	if paused_by_panel:
+		paused_by_panel = false
+		Global.manual_pause = was_manual_pause
+		get_tree().paused = false
+		Signals.play_unpaused.emit()

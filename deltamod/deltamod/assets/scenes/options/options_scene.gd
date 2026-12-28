@@ -19,6 +19,7 @@ enum VType {
 	INT,
 	SUB_MENU,
 	KEYBIND,
+	TOUCH,
 }
 
 var MAX_SETTINGS_ON_SCREEN: int = 9
@@ -41,7 +42,12 @@ const OPTIONS: Dictionary = {
 	
 	"Reset Save": {"type": VType.SUB_MENU},
 	"Offset": {"type": VType.FLOAT, "key": "offset", "min": -1, "max": 1, "step": 0.001},
-	"Offset Calibration": {"type": VType.SUB_MENU}
+	"Offset Calibration": {"type": VType.SUB_MENU},
+	
+	"Border": {"type": VType.TOUCH, "key": "border"},
+	"Hitbox Size": {"type": VType.TOUCH, "key": "hitbox"},
+	"Hitbox Opacity": {"type": VType.TOUCH, "key": "hit_alpha"},
+	"Hitbox Color": {"type": VType.TOUCH, "key": "color_source"}
 	
 }
 
@@ -316,6 +322,8 @@ func create_option(title: String, opt_data: Dictionary):
 			opt_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			opt_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			opt_node.text = format_display_value(opt_data['key'])
+			if opt_data['type'] == VType.TOUCH:
+				opt_node.set_meta(&"touch_key", opt_data['key'])
 	
 	hbox.add_child(title_label)
 	if opt_node:
@@ -335,6 +343,12 @@ func create_option(title: String, opt_data: Dictionary):
 	v_box_container.add_child(hbox)
 
 func add_to_option(label: Label, axis: int):
+	if label.has_meta(&"touch_key"):
+		var key: String = label.get_meta(&"touch_key")
+		TouchControls.change_option(key, signi(axis))
+		label.text = TouchControls.option_text(key)
+		return
+	
 	if label.has_meta(&"range"):
 		var _range: Range = label.get_meta(&"range")
 		if _range.has_meta(&'is_int'):
@@ -442,6 +456,9 @@ func pressed_option():
 	var label = v_box_container.get_child(cur_scroll).get_child(0)
 	var opt_data = OPTIONS.get(label.text)
 	match opt_data['type']:
+		VType.TOUCH:
+			SoundManager.scroll.play()
+			add_to_option(v_box_container.get_child(cur_scroll).get_child(1), 1)
 		VType.BOOL:
 			SettingsManager.data.set(opt_data['key'], not SettingsManager.data.get(opt_data["key"]))
 			v_box_container.get_child(cur_scroll).get_child(1).text = format_display_value(opt_data['key'])
@@ -487,6 +504,9 @@ func _exit_tree() -> void:
 func format_display_value(key: String) -> String:
 	if in_binds_menu:
 		return get_bind_string(key)
+	
+	if key in ["border", "hitbox", "hit_alpha", "color_source"]:
+		return TouchControls.option_text(key)
 	
 	var v = SettingsManager.data.get(key)
 	
