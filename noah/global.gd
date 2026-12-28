@@ -346,6 +346,9 @@ func string_to_time(formatted_time: String) -> float:
 
 ## Updates the window size based on display dpi/scale
 func _correct_window_size() -> void:
+	if OS.has_feature("mobile"):
+		return
+	
 	if OS.get_name().to_lower().contains('windows'): 
 		var dpi = DisplayServer.screen_get_dpi(DisplayServer.window_get_current_screen()) / 96.0
 		var new_size = get_window().size * dpi

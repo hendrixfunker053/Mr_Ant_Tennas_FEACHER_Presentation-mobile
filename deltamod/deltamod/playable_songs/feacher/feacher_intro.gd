@@ -55,6 +55,7 @@ var dialogue_index: int = 0
 var dialogue_interact: bool = false
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	add_to_group(&"touch_dialogue")
 	
 	if SettingsManager.data.downscroll:
 		position.y -= 50
