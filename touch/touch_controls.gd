@@ -381,7 +381,7 @@ func _process(delta: float) -> void:
 		_release_all()
 		gameplay = now
 		color_timer = 0.0
-		if gameplay:
+		if gameplay and not (editing and editing_hitbox):
 			editing = false
 	joy_fade = move_toward(joy_fade, 0.0 if gameplay else 1.0, delta / FADE_TIME)
 	for i in 4:
