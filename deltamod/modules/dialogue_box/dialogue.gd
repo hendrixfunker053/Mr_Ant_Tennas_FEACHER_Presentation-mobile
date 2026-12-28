@@ -11,6 +11,7 @@ var tween: Tween
 var vis_count: int = -1
 
 func play_dialogue(text: String, sounds: Array = [],length: float = 1.0) -> void:
+	text = TouchControls.tr_line(text)
 	rich_text_label.text = text
 	rich_text_label.visible_ratio = 0.0
 	

@@ -57,7 +57,7 @@ func next():
 	else:
 		cur_dialogue_idx += 1
 		sfx_text.play()
-		text.text = dialogues[cur_dialogue_idx]
+		text.text = TouchControls.tr_line(dialogues[cur_dialogue_idx])
 		text.visible_characters = 0
 		next_arrow.visible = false
 
@@ -79,7 +79,7 @@ func show_box():
 	next_arrow.visible = false
 	
 	cur_dialogue_idx = 0
-	text.text = dialogues[cur_dialogue_idx]
+	text.text = TouchControls.tr_line(dialogues[cur_dialogue_idx])
 	text.visible_characters = 0
 	is_hidden = false
 

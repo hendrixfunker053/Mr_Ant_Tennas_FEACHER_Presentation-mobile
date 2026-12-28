@@ -7,6 +7,9 @@ const GAME := Vector2(640, 480)
 const BORDER := Vector2(960, 540)
 const AREA := 19.675
 const BACK := 45.0
+const ES := preload("res://touch/es.gd")
+## Segundos antes de una nota en los que el boton de controles pausa.
+const NOTE_WARNING := 2.0
 const FADE_TIME := 0.25
 const DIRS := ["left", "down", "up", "right"]
 const STICK_KEYS := {"left": KEY_LEFT, "down": KEY_DOWN, "up": KEY_UP, "right": KEY_RIGHT}
@@ -35,8 +38,6 @@ var sent: Dictionary = {}
 var gameplay := false
 var editing := false
 var editing_hitbox := false
-var paused_by_panel := false
-var was_manual_pause := false
 var joy_fade := 1.0
 var stick_knob := Vector2.ZERO
 var lane_glow := [0.0, 0.0, 0.0, 0.0]
@@ -49,6 +50,7 @@ var border_prev := "menu"
 var border_mix := 1.0
 
 var win := Vector2.ZERO
+var attached_size := Vector2.ZERO
 var vp: RID
 var canvas: RID
 var back_item: RID
@@ -126,6 +128,7 @@ func _notification(what: int) -> void:
 
 func _load_config() -> void:
 	cfg = DEFAULTS.duplicate()
+	cfg["lang"] = 1 if OS.get_locale_language() == "es" else 0
 	_default_positions()
 	var file := ConfigFile.new()
 	if file.load(CONFIG_PATH) == OK:
@@ -191,7 +194,12 @@ func _touch_down(index: int) -> void:
 			fingers[index].dead = true
 		return
 	if _gear_rect().has_point(p):
-		_open_editor()
+		if gameplay and _notes_coming():
+			# Con notas en camino se va al menu de pausa.
+			fingers[index].dead = true
+			_tap(_key("pause", KEY_BACKSPACE))
+		else:
+			_open_editor()
 		return
 	if gameplay:
 		if _pause_rect().has_point(p):
@@ -361,7 +369,14 @@ func _is_gameplay() -> bool:
 
 func _process(delta: float) -> void:
 	win = Vector2(get_window().size)
-	var now := true if editing and editing_hitbox else _is_gameplay()
+	if editing and editing_hitbox:
+		# El panel no pausa: se cierra si la cancion termina o llegan tus notas.
+		if not _is_gameplay():
+			_close_editor()
+		elif _notes_coming():
+			_close_editor()
+			_tap(_key("pause", KEY_BACKSPACE))
+	var now := _is_gameplay()
 	if now != gameplay:
 		_release_all()
 		gameplay = now
@@ -398,6 +413,29 @@ func _update_border(delta: float) -> void:
 			border_now = id
 			border_mix = 0.0
 	border_mix = move_toward(border_mix, 1.0, delta / 0.5)
+
+
+func _notes_coming() -> bool:
+	for manager in get_tree().get_nodes_in_group(&"strums"):
+		if not (manager is StrumManager) or manager.enemy_slot or not manager.can_press:
+			continue
+		for strum in manager.find_children("*", "Node2D", true, false):
+			if not (strum is Strum):
+				continue
+			for note in strum.note_list:
+				if is_instance_valid(note) and note.time - GameManager.song_position < NOTE_WARNING:
+					return true
+	return false
+
+
+# --- Idioma ------------------------------------------------------------------
+
+func _t(es: String, en: String) -> String:
+	return es if cfg.lang == 1 else en
+
+
+func tr_line(line: String) -> String:
+	return ES.LINES.get(line, line) if cfg.lang == 1 else line
 
 
 # --- Colores de los carriles -------------------------------------------------
@@ -462,8 +500,10 @@ func _rect(item: RID, rect: Rect2, color: Color) -> void:
 
 
 func _draw_screen() -> void:
-	RenderingServer.viewport_set_size(vp, int(win.x), int(win.y))
-	RenderingServer.viewport_attach_to_screen(vp, Rect2(Vector2.ZERO, win))
+	if win != attached_size:
+		attached_size = win
+		RenderingServer.viewport_set_size(vp, int(win.x), int(win.y))
+		RenderingServer.viewport_attach_to_screen(vp, Rect2(Vector2.ZERO, win))
 	RenderingServer.canvas_item_clear(back_item)
 	RenderingServer.canvas_item_clear(game_item)
 	_rect(back_item, Rect2(Vector2.ZERO, win), Color.BLACK)
@@ -566,18 +606,19 @@ func _draw_joystick() -> void:
 ## [clave, texto, centro x del texto], con las posiciones del panel de Kristal.
 func _rows() -> Array:
 	if editing_hitbox:
-		return [["hitbox", "Hitbox size", 199], ["hit_alpha", "Opac. hitbox", 197],
-				["color_source", "Color hitbox", 195]]
-	return [["bs", "Tam. Botones", 199], ["stick", "Tam. Análogo", 197],
-			["type", "Tipo de Joy.", 195], ["alpha", "Opacidad", 213]]
+		return [["hitbox", _t("Tam. hitbox", "Hitbox size"), 199], ["hit_alpha", _t("Opac. hitbox", "Hitbox alpha"), 197],
+				["color_source", _t("Color hitbox", "Hitbox color"), 195]]
+	return [["bs", _t("Tam. Botones", "Button size"), 199], ["stick", _t("Tam. Análogo", "Stick size"), 197],
+			["type", _t("Tipo de Joy.", "Stick type"), 195], ["alpha", _t("Opacidad", "Opacity"), 213]]
 
 
 ## Texto del valor actual; también lo usa el menú Options del juego.
 func option_text(key: String) -> String:
 	match key:
-		"type": return ["Análogo", "Cruceta"][cfg.type]
+		"type": return [_t("Análogo", "Stick"), _t("Cruceta", "D-pad")][cfg.type]
+		"lang": return ["English", "Espanol"][cfg.lang]
 		"hitbox": return HITBOX_NAMES[cfg.hitbox]
-		"color_source": return ["Notas", "Marco"][cfg.color_source]
+		"color_source": return [_t("Notas", "Notes"), _t("Marco", "Frame")][cfg.color_source]
 		"border": return BORDER_NAMES[cfg.border]
 	return str(cfg[key])
 
@@ -597,7 +638,7 @@ func change_option(key: String, dir: int) -> void:
 
 func _draw_editor() -> void:
 	_rect(joy_item, Rect2(Vector2.ZERO, GAME), Color(0, 0, 0, 0.4))
-	_label("Config. Hitbox" if editing_hitbox else "Config. Táctil", 320, 33)
+	_label("Config. Hitbox" if editing_hitbox else _t("Config. Táctil", "Touch Config"), 320, 33)
 	var rows := _rows()
 	for i in rows.size():
 		var y := 75 + i * 46
@@ -611,8 +652,8 @@ func _draw_editor() -> void:
 			value = "M" if cfg.hitbox == 0 else "L"
 		_text(value, Vector2(477, y - 4))
 	if not editing_hitbox:
-		_label("Usar Mando", 322, 288)
-	_label("REINICIAR", 321, 424)
+		_label(_t("Usar Mando", "Use Gamepad"), 322, 288)
+	_label(_t("REINICIAR", "RESET"), 321, 424)
 
 
 func _editor_tap(p: Vector2) -> bool:
@@ -648,12 +689,6 @@ func _open_editor() -> void:
 	editing_hitbox = gameplay
 	editing = true
 	_release_all()
-	if editing_hitbox:
-		# Pausa automática mientras se ajusta la hitbox.
-		was_manual_pause = Global.manual_pause
-		Global.manual_pause = true
-		get_tree().paused = true
-		paused_by_panel = true
 
 
 ## Con el panel abierto se pueden arrastrar Z, X, C y el joystick.
@@ -674,8 +709,3 @@ func _close_editor() -> void:
 	editing = false
 	_save_config()
 	_release_all()
-	if paused_by_panel:
-		paused_by_panel = false
-		Global.manual_pause = was_manual_pause
-		get_tree().paused = false
-		Signals.play_unpaused.emit()
