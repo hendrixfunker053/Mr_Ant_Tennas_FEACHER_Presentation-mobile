@@ -40,6 +40,7 @@ var awesome_credits = [
 	["lemonmarkers", 'artist, animator', true],
 	["jadenutslol", 'tenna animator', true],
 	["seanicgames", 'tenna artist'],
+	["hendrixfunker053", 'android port'],
 ]
 
 #ADD SPECIAL THANKS JUST AS A TEXT THAT APPEARS PLEASEEEEEEEE!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -187,7 +188,7 @@ func beat_hit(beat: int, measure_relative: int):
 			if gub_data[0] == "dasxxy":
 				cur_gub.jump_chance = 10
 				cur_gub.jump_height /= 2.0
-			elif gub_data[0] == "fidy50":
+			elif gub_data[0] in ["fidy50", "hendrixfunker053"]:
 				cur_gub.is_invincible = true
 			elif gub_data[0] == "noxhy":
 				cur_gub.walk_spd = 2.0
@@ -204,8 +205,10 @@ func beat_hit(beat: int, measure_relative: int):
 				cur_gub.spr.offset.x = 3
 			create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUINT).tween_property(cur_gub, "position:y", 2.5 * 16, 1.0)
 		2:
+			cur_gub_right = null
 			var gub_data = awesome_credits.pop_front()
 			if !gub_data:
+				gubby_spawner_state += 1
 				return
 			
 			cur_gub_right = load(CREDIT_GUBBY).instantiate()
@@ -217,7 +220,7 @@ func beat_hit(beat: int, measure_relative: int):
 			if gub_data[0] == "dasxxy":
 				cur_gub_right.jump_chance = 10
 				cur_gub_right.jump_height /= 2.0
-			elif gub_data[0] == "fidy50":
+			elif gub_data[0] in ["fidy50", "hendrixfunker053"]:
 				cur_gub_right.is_invincible = true
 			elif gub_data[0] == "noxhy":
 				cur_gub_right.walk_spd = 2.0
@@ -242,16 +245,18 @@ func beat_hit(beat: int, measure_relative: int):
 			
 			cur_gub.text.visible = false
 			
-			var cur_plat_right = cur_gub_right.platform
-			cur_gub_right.remove_child(cur_gub_right.platform)
-			cur_gub_right.add_sibling(cur_plat_right)
-			cur_gub_right.state = "jumping"
-			flicker_kill_platform(cur_plat_right)
+			if cur_gub_right:
+				var cur_plat_right = cur_gub_right.platform
+				cur_gub_right.remove_child(cur_gub_right.platform)
+				cur_gub_right.add_sibling(cur_plat_right)
+				cur_gub_right.state = "jumping"
+				flicker_kill_platform(cur_plat_right)
 			
-			cur_gub_right.text.visible = false
+				cur_gub_right.text.visible = false
 			
 			create_tween().tween_property(cur_gub, "position:y", 6 * 16, 1.0)
-			create_tween().tween_property(cur_gub_right, "position:y", 6 * 16, 1.0)
+			if cur_gub_right:
+				create_tween().tween_property(cur_gub_right, "position:y", 6 * 16, 1.0)
 			
 			if awesome_credits.size() > 0:
 				gubby_spawner_state = -3
