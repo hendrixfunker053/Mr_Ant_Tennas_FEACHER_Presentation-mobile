@@ -51,8 +51,7 @@ func _process(delta: float) -> void:
 				twn.tween_property(self, "position:y", position.y, jump_height / 30.0 / jump_speed)
 				await twn.finished
 				state = "walking"
-				spr.animation = "walk"
-				spr.pause()
+				spr.play("idle")
 				is_jumping = false
 		
 		walk_pos_wait -= delta
@@ -67,7 +66,7 @@ func _process(delta: float) -> void:
 				if walk_pos_wait != NAN:
 					walk_pos_wait = randf_range(walk_pos_wait_min, walk_pos_wait_max)
 					walk_pos_x = randi_range(2, 10) * 16
-					spr.stop()
+					spr.play("idle")
 
 func set_text(new_name:String, new_text:String, is_left_gubby:bool = true):
 	text.text = new_name.to_upper() + "[br]" + new_text.to_upper()
