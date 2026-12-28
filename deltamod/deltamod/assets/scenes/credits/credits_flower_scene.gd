@@ -166,7 +166,7 @@ func beat_hit(beat: int, measure_relative: int):
 		114:
 			%CreditsLabel.text = "THANKS FOR PLAYING!!!"
 			for gub:CreditGubby in get_tree().get_nodes_in_group("gubby"):
-				if gub.is_invincible:
+				if gub.is_invincible and not gub.has_meta("se_queda"):
 					gub.hide()
 		115:
 			# end credits open right
@@ -190,6 +190,8 @@ func beat_hit(beat: int, measure_relative: int):
 				cur_gub.jump_height /= 2.0
 			elif gub_data[0] in ["fidy50", "hendrixfunker053"]:
 				cur_gub.is_invincible = true
+				if gub_data[0] == "hendrixfunker053":
+					cur_gub.set_meta("se_queda", true)
 			elif gub_data[0] == "noxhy":
 				cur_gub.walk_spd = 2.0
 				cur_gub.jump_chance = 10
@@ -222,6 +224,8 @@ func beat_hit(beat: int, measure_relative: int):
 				cur_gub_right.jump_height /= 2.0
 			elif gub_data[0] in ["fidy50", "hendrixfunker053"]:
 				cur_gub_right.is_invincible = true
+				if gub_data[0] == "hendrixfunker053":
+					cur_gub_right.set_meta("se_queda", true)
 			elif gub_data[0] == "noxhy":
 				cur_gub_right.walk_spd = 2.0
 				cur_gub_right.jump_chance = 10
@@ -274,7 +278,7 @@ func show_exit():
 	collider_right.queue_free()
 	credits_mus.stop()
 	for gub:CreditGubby in get_tree().get_nodes_in_group("gubby"):
-		if gub.is_invincible:
+		if gub.is_invincible and not gub.has_meta("se_queda"):
 			gub.hide()
 	
 	if not __silent:
@@ -282,6 +286,34 @@ func show_exit():
 		await %SndLinkSecretBad.finished
 		$songfadein.play("new_animation")
 		$flower1.play()
+		hendrix_dialogo()
+
+func hendrix_dialogo():
+	var hendrix:CreditGubby = null
+	for gub:CreditGubby in get_tree().get_nodes_in_group("gubby"):
+		if gub.has_meta("se_queda"):
+			hendrix = gub
+	
+	# si matas a todos antes de su turno, todavia no ha salido
+	if not hendrix:
+		hendrix = load(CREDIT_GUBBY).instantiate()
+		add_child(hendrix)
+		hendrix.set_spr("hendrixfunker053")
+		hendrix.set_text("", "")
+		hendrix.platform.hide()
+		hendrix.is_invincible = true
+		hendrix.set_meta("se_queda", true)
+	
+	hendrix.position = Vector2(2 * 16, 6 * 16)
+	hendrix.spr.flip_h = true
+	hendrix.state = "talking"
+	hendrix.text.text = "I'M NUBERTDRIX.[br]EVERYBODY[br]LOVES ME."
+	hendrix.text.visible = true
+	
+	await get_tree().create_timer(4.0, false).timeout
+	hendrix.text.visible = false
+	hendrix.state = "quieto"
+	hendrix.spr.play("idle")
 
 func flicker_kill_platform(plat):
 	for i in 10:
