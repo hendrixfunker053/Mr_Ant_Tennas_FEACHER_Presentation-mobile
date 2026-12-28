@@ -3,7 +3,7 @@ shader_type canvas_item;
 uniform sampler2D noise_texture : source_color, repeat_enable;
 uniform float strength : hint_range(0.0, 0.05, 0.001) = 0.005;
 uniform vec2 speed = vec2(0.1, 0.05);
-uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear;
 
 
 void fragment() {

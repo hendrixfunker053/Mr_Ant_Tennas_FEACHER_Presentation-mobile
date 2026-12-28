@@ -19,6 +19,11 @@ void fragment()
 	{
 		for (float y = -radius; y <= radius; y += 1.0) 
 		{
+			// fuera del radio el peso es 0: no se muestrea
+			if (length(vec2(x, y)) >= radius) {
+				continue;
+			}
+			
 			vec2 offset = vec2(x, y) * TEXTURE_PIXEL_SIZE;
 			
 			float alpha = texture(TEXTURE, UV + offset).a;

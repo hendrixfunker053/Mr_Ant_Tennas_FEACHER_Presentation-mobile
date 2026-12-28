@@ -19,6 +19,10 @@ void fragment()
 {
 	vec4 tex = texture(TEXTURE, UV);
 	
+	// los pixeles transparentes no necesitan las 4 muestras del borde
+	if (tex.a <= 0.0) {
+		COLOR = vec4(0.0);
+	} else {
 	float rim_to_float = float(rim_width);
 	
 	float left_a = texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x * rim_to_float, 0.0)).a;
@@ -42,4 +46,5 @@ void fragment()
 	float rim = edge * lighting * rim_strength;
 	
 	COLOR = vec4(mix(tex.rgb * modulate.rgb, rim_color.rgb, clamp(rim * rim_color.a, 0.0, 1.0)), tex.a) * modu;
+	}
 }

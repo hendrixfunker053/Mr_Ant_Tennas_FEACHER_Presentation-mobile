@@ -12,7 +12,7 @@ uniform sampler2D flame3_texture: repeat_enable;
 // flame color gradient. Use a GradientTexture1D
 uniform sampler2D color_gradient;
 // for capturing the screen
-uniform sampler2D screen_texture: hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_texture: hint_screen_texture, filter_linear;
 
 vec4 blend_screen(vec4 base, vec4 blend){
 	return 1.0 - (1.0 - base) * (1.0 - blend);

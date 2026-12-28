@@ -16,7 +16,12 @@ void fragment()
 	vec2 texel = 1.0 / vec2(640.0, 640.0);
 	float div = 1.0;
 	
-	vec4 tex = texture(screen_texture, SCREEN_UV);
+	vec4 base = texture(screen_texture, SCREEN_UV);
+	// sin mezcla no hace falta calcular el desenfoque
+	if (u_mix <= 0.0) {
+		COLOR = base;
+	} else {
+	vec4 tex = base;
 	
 	for(int i = 0; i < count; i++) 
 	{
@@ -48,5 +53,6 @@ void fragment()
 	}
 	
 	tex.rgb /= vec3(div);
-	COLOR = mix(texture(screen_texture, SCREEN_UV), tex, u_mix);
+	COLOR = mix(base, tex, u_mix);
+	}
 }
