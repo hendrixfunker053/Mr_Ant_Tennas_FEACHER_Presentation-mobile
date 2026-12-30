@@ -438,6 +438,15 @@ func tr_line(line: String) -> String:
 	return ES.LINES.get(line, line) if cfg.lang == 1 else line
 
 
+func tr_plain(line: String) -> String:
+	var out := tr_line(line)
+	var from := "áéíóúÁÉÍÓÚñÑ"
+	var to := "aeiouAEIOUnN"
+	for i in from.length():
+		out = out.replace(from[i], to[i])
+	return out.replace("¿", "").replace("¡", "")
+
+
 # --- Colores de los carriles -------------------------------------------------
 
 func _update_colors() -> void:

@@ -149,6 +149,8 @@
 [ext_resource type="AudioStream" uid="uid://clrd7cfvvecjv" path="res://deltamod/deltamod/assets/music/berdly_main.ogg" id="108_3e5ps"]
 [ext_resource type="AudioStream" uid="uid://b8qcpacwkxe5j" path="res://deltamod/deltamod/assets/music/tenna_main.ogg" id="109_0jtmm"]
 
+[ext_resource type="Script" path="res://touch/es_tv/tv_time_lang.gd" id="es_tvlang"]
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_6ufy6"]
 animations = [{
 "frames": [{
@@ -2919,6 +2921,7 @@ speed_scale = 0.832
 script = ExtResource("7_61mqk")
 
 [node name="SndItsTvTime" type="AudioStreamPlayer" parent="canvas/scroll/tenna" unique_id=1181400676]
+script = ExtResource("es_tvlang")
 
 [node name="knight" type="Control" parent="canvas/scroll" unique_id=363254160 node_paths=PackedStringArray("slash_left", "slash_right", "cut_graphic", "bg")]
 custom_minimum_size = Vector2(640, 480)
