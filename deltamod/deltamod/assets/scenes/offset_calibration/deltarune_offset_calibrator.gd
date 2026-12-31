@@ -33,9 +33,9 @@ func _ready():
 	for i in entries_required:
 		previous_offsets.append(0.0)
 	
-	instructions.text = str("Press ", Global.get_bind_string(&"menu_accept"), " to calibrate your offset.")
-	instructions.text += "\nPress %s to Exit" % Global.get_bind_string(&"menu_cancel")
-	instructions.text += "\nPress DEL to RESET"
+	instructions.text = str(tr("Press "), Global.get_bind_string(&"menu_accept"), tr(" to calibrate your offset."))
+	instructions.text += tr("\nPress %s to Exit") % Global.get_bind_string(&"menu_cancel")
+	instructions.text += tr("\nPress DEL to RESET")
 	
 	conductor.tempo = stream_player.stream.get_bpm()
 	max_range = conductor.seconds_per_beat
@@ -57,7 +57,7 @@ func begin_calibration() -> void:
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	offset_label.text = str("OFFSET: ", str(floori(SettingsManager.data.offset * 1000)), " MS")
+	offset_label.text = str(tr("OFFSET: "), str(floori(SettingsManager.data.offset * 1000)), " MS")
 	
 	if stream_player.playing:
 	

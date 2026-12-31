@@ -14,7 +14,7 @@ const FADE_TIME := 0.25
 const DIRS := ["left", "down", "up", "right"]
 const STICK_KEYS := {"left": KEY_LEFT, "down": KEY_DOWN, "up": KEY_UP, "right": KEY_RIGHT}
 const HITBOX_RATIOS := [16.0 / 9.0, 20.0 / 9.0]
-const HITBOX_NAMES := ["Medium", "Large"]
+const HITBOX_NAMES := ["Medium (16:9)", "Large (20:9)"]
 const BORDER_NAMES := ["None", "Wide", "Dynamic", "Simple"]
 const FALLBACK_COLORS := [Color("c24b99"), Color("00c8ff"), Color("12fa05"), Color("f9393f")]
 ## Fragmento de la ruta de la escena -> borde. El orden importa.
@@ -63,6 +63,7 @@ var premul := CanvasItemMaterial.new()
 
 func _ready() -> void:
 	_load_config()
+	_setup_translation()
 	if not (OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()):
 		set_process(false)
 		set_process_input(false)
@@ -438,6 +439,33 @@ func tr_line(line: String) -> String:
 	return ES.LINES.get(line, line) if cfg.lang == 1 else line
 
 
+func _setup_translation() -> void:
+	var idioma := Translation.new()
+	idioma.locale = "es"
+	for k in ES.UI:
+		idioma.add_message(k, ES.UI[k])
+
+	# Letras: la línea N de letras_es.json sustituye a la N-ésima línea distinta del chart.
+	var letras = JSON.parse_string(FileAccess.get_file_as_string("res://touch/letras_es.json"))
+	var chart = load("res://deltamod/deltamod/playable_songs/feacher/chart/wew-hard.tres")
+	if letras is Array and chart:
+		var vistas: Array = []
+		for e in chart.events:
+			if e[1] != "subtitles" or e[2][0] == "" or e[2][0] in vistas:
+				continue
+			vistas.append(e[2][0])
+			var i := vistas.size() - 1
+			if i < letras.size() and letras[i] != "":
+				idioma.add_message(e[2][0], letras[i])
+
+	TranslationServer.add_translation(idioma)
+	_apply_locale()
+
+
+func _apply_locale() -> void:
+	TranslationServer.set_locale("es" if cfg.lang == 1 else "en")
+
+
 func tr_plain(line: String) -> String:
 	var out := tr_line(line)
 	var from := "áéíóúÁÉÍÓÚñÑ"
@@ -648,6 +676,7 @@ func change_option(key: String, dir: int) -> void:
 		"border": cfg.border = posmod(cfg.border + dir, 4)
 		_: cfg[key] = posmod(cfg[key] + dir, 2)
 	stick_knob = _knob_rest()
+	_apply_locale()
 	_save_config()
 
 

@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 					spr.play("idle")
 
 func set_text(new_name:String, new_text:String, is_left_gubby:bool = true):
-	text.text = new_name.to_upper() + "[br]" + new_text.to_upper()
+	text.text = new_name.to_upper() + "[br]" + tr(new_text).to_upper()
 	
 	if is_left_gubby:
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
