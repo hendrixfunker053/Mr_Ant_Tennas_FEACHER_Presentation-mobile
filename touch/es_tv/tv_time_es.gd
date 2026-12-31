@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if bg.visible or txt.visible:
+	if bg.is_visible_in_tree() or txt.is_visible_in_tree():
 		time = 0.0 if idle > 0.3 else time + delta
 		idle = 0.0
 		visible = true
