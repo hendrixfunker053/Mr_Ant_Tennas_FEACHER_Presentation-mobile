@@ -44,7 +44,6 @@ const OPTIONS: Dictionary = {
 	"Offset": {"type": VType.FLOAT, "key": "offset", "min": -1, "max": 1, "step": 0.001},
 	"Offset Calibration": {"type": VType.SUB_MENU},
 	
-	"Language": {"type": VType.TOUCH, "key": "lang"},
 	"Border": {"type": VType.TOUCH, "key": "border"},
 	"Hitbox Size": {"type": VType.TOUCH, "key": "hitbox"},
 	"Hitbox Opacity": {"type": VType.TOUCH, "key": "hit_alpha"},

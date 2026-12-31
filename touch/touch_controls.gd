@@ -7,7 +7,6 @@ const GAME := Vector2(640, 480)
 const BORDER := Vector2(960, 540)
 const AREA := 19.675
 const BACK := 45.0
-const ES := preload("res://touch/es.gd")
 ## Segundos antes de una nota en los que el boton de controles pausa.
 const NOTE_WARNING := 2.0
 const FADE_TIME := 0.25
@@ -135,6 +134,7 @@ func _load_config() -> void:
 	if file.load(CONFIG_PATH) == OK:
 		for k in file.get_section_keys("touch"):
 			cfg[k] = file.get_value("touch", k)
+	cfg["lang"] = 0
 	stick_knob = _knob_rest()
 
 
@@ -435,7 +435,7 @@ func _t(es: String, en: String) -> String:
 
 
 func tr_line(line: String) -> String:
-	return ES.LINES.get(line, line) if cfg.lang == 1 else line
+	return line
 
 
 func tr_plain(line: String) -> String:
