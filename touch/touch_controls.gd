@@ -13,7 +13,7 @@ const FADE_TIME := 0.25
 const DIRS := ["left", "down", "up", "right"]
 const STICK_KEYS := {"left": KEY_LEFT, "down": KEY_DOWN, "up": KEY_UP, "right": KEY_RIGHT}
 const HITBOX_RATIOS := [16.0 / 9.0, 20.0 / 9.0]
-const HITBOX_NAMES := ["Medium (16:9)", "Large (20:9)"]
+const HITBOX_NAMES := ["Medium", "Large"]
 const BORDER_NAMES := ["None", "Wide", "Dynamic", "Simple"]
 const FALLBACK_COLORS := [Color("c24b99"), Color("00c8ff"), Color("12fa05"), Color("f9393f")]
 ## Fragmento de la ruta de la escena -> borde. El orden importa.
