@@ -10,13 +10,16 @@ func _ready() -> void:
 	var snd: AudioStream = load("res://touch/es_tv/tele_en_punto_ES.wav" if es else R + "textbox/snd_its_tv_time.wav")
 	stream = snd
 
-	var player: AnimationPlayer = get_node("../tenna_anim")
-	for anim_name in player.get_animation_list():
-		var anim := player.get_animation(anim_name)
-		for t in anim.get_track_count():
-			if anim.track_get_type(t) == Animation.TYPE_AUDIO and str(anim.track_get_path(t)) == "SndItsTvTime":
-				for k in anim.track_get_key_count(t):
-					anim.audio_track_set_key_stream(t, k, snd)
+	# Sirve para el menú y para la canción: busca los AnimationPlayer hermanos.
+	for node in get_parent().get_children():
+		if not (node is AnimationPlayer):
+			continue
+		for anim_name in node.get_animation_list():
+			var anim: Animation = node.get_animation(anim_name)
+			for t in anim.get_track_count():
+				if anim.track_get_type(t) == Animation.TYPE_AUDIO and str(anim.track_get_path(t)).ends_with("SndItsTvTime"):
+					for k in anim.track_get_key_count(t):
+						anim.audio_track_set_key_stream(t, k, snd)
 
 	var txt: AnimatedSprite2D = get_node("../momy im jefy/tvtimetxt")
 	for i in ANIMS.size():

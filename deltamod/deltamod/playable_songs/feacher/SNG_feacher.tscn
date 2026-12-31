@@ -78,6 +78,8 @@
 [ext_resource type="Script" uid="uid://c40740xfmw52t" path="res://deltamod/deltamod/playable_songs/feacher/gash_transition.gd" id="74_jlly8"]
 [ext_resource type="Texture2D" uid="uid://dsff80pv2vpqw" path="res://deltamod/deltamod/assets/game/tenna/events/tenna_death.png" id="75_3vmhh"]
 
+[ext_resource type="Script" path="res://touch/es_tv/tv_time_lang.gd" id="es_tvlang"]
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_rq256"]
 animations = [{
 "frames": [{
@@ -1895,6 +1897,7 @@ frame_progress = 0.40031952
 first_sounds = Array[AudioStream]([ExtResource("17_o0csl"), ExtResource("18_apcpc"), ExtResource("19_3v25g"), ExtResource("20_0vfcg"), ExtResource("21_040hy"), ExtResource("22_6wmk8"), ExtResource("23_srljt"), ExtResource("24_ipvpr"), ExtResource("25_glcn8")])
 
 [node name="SndItsTvTime" type="AudioStreamPlayer" parent="intro" unique_id=677163113]
+script = ExtResource("es_tvlang")
 stream = ExtResource("16_o0csl")
 
 [node name="Fire Event" type="Node2D" parent="." unique_id=1672562911]
