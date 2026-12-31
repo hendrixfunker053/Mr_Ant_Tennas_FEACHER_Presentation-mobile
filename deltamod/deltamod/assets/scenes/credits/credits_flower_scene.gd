@@ -164,6 +164,8 @@ func beat_hit(beat: int, measure_relative: int):
 		112:
 			%CreditsLabel.text = "- SPECIAL THANKS -\nFunkypop\nKaneTide\nDeathwish\n\n\n"
 		114:
+			%CreditsLabel.text = "- SPECIAL THANKS -\nNovu (DeltaEsp)\nArceUseless (DeltaEsp)\n\n\n\n"
+		118:
 			%CreditsLabel.text = "THANKS FOR PLAYING!!!"
 			for gub:CreditGubby in get_tree().get_nodes_in_group("gubby"):
 				if gub.is_invincible and not gub.has_meta("se_queda"):
